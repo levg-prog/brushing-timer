@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Brushing Timer</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15161c" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Brushing Timer">
@@ -22,6 +23,7 @@ html{-webkit-text-size-adjust:100%}
    TYPE Nunito throughout
    LAYOUT laptop: dial left, controls right; phone: title, dial, controls stacked */
 :root{--bg:#ffffff;--ink:#1d1f2b;--soft:#62677a;--panel:#f6f7fb;--edge:#dfe2ec;--navy:#2e3192;--go:#2a7de1}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#15161c;--ink:#eef0f8;--soft:#a6abbf;--panel:#1f212b;--edge:#343747}}
 @supports (color:light-dark(#000,#fff)){
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#15161c);--ink:light-dark(#1d1f2b,#eef0f8);--soft:light-dark(#62677a,#a6abbf);--panel:light-dark(#f6f7fb,#1f212b);--edge:light-dark(#dfe2ec,#343747);--navy:#2e3192;--go:#2a7de1}
 }
