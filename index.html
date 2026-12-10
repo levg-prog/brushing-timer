@@ -143,7 +143,7 @@ window.onerror=function(m,src,l,c){try{var d=document.getElementById('jserr');if
 </div>
 
 <script>
-{
+(function(){
 const $=id=>document.getElementById(id);
 const svg=$('svg'),caseEl=$('case'),timeEl=$('time'),stateEl=$('state'),minsEl=$('mins'),startBtn=$('start'),offEl=$('offset');
 const CX=200,CY=200,R_OUT=146,R_IN=60;
@@ -387,7 +387,7 @@ document.addEventListener('keydown',e=>{
 markMode();
 setMinutes(2);
 document.body.classList.add('focus');
-}
+})();
 </script>
 
 <script>
