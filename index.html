@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brushing Timer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Brushing Timer">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+/* VOICE everyday, playful
+   IDEA the rainbow dial timer: the rainbow slides under the face at 0 as time passes
+   PICTURE the dial, large, tappable; digital time underneath
+   COLOUR white ground, rainbow bands, navy ring, blue action
+   TYPE Nunito throughout
+   LAYOUT laptop: dial left, controls right; phone: title, dial, controls stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15161c);--ink:light-dark(#1d1f2b,#eef0f8);--soft:light-dark(#62677a,#a6abbf);--panel:light-dark(#f6f7fb,#1f212b);--edge:light-dark(#dfe2ec,#343747);--navy:#2e3192;--go:#2a7de1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,Verdana,serif;overflow-x:clip;margin:0}
+.wrap{max-width:1100px;margin:0 auto;padding-block:clamp(12px,2.5vw,28px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font:900 clamp(30px,4vw,44px)/1.05 Nunito,Verdana,serif;letter-spacing:-.02em;margin:0 0 clamp(8px,1.5vw,16px)}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
+.case{max-width:560px;width:100%;margin:0 auto;display:grid;gap:4px;justify-items:center}
+.dial{width:100%;aspect-ratio:1;position:relative;filter:drop-shadow(0 10px 24px rgba(30,40,90,.14));cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%}
+.dial:focus-visible{outline:4px solid color-mix(in srgb,var(--go) 50%,transparent);outline-offset:4px}
+.dial svg{position:absolute;inset:0;width:100%;height:100%}
+.dial:active svg{transform:scale(.99)}
+.window{text-align:center}
+.time{font:900 clamp(44px,8vw,68px)/1.05 Nunito,Verdana,serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.state{font-weight:800;font-size:16px;color:var(--soft)}
+.case.intro .state{color:var(--go)}
+.case.done .state{color:#1d9a50}
+.case.done .knob{animation:wiggle .5s ease-in-out 3}
+@keyframes wiggle{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+.knob{transform-origin:200px 200px;transform-box:view-box}
+.panel{background:var(--panel);border:2px solid var(--edge);border-radius:24px;padding:clamp(16px,2.5vw,24px);display:grid;gap:16px}
+.lab{font-weight:800;font-size:16px;margin:0 0 8px}
+.set{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.set input{width:6em;font:900 24px Nunito,Verdana,serif;text-align:center;padding:6px;border:2px solid var(--edge);border-radius:14px;background:var(--bg);color:var(--ink)}
+.set input.small{width:5em;font-size:18px}
+.set span{color:var(--soft);font-weight:700}
+button{font:800 16px Nunito,Verdana,serif;border-radius:14px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{border-color:var(--go)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--go) 50%,transparent);outline-offset:2px}
+button:active{transform:translateY(2px)}
+.step{width:46px;padding:0;font-size:24px}
+.presets,.seg{display:flex;flex-wrap:wrap;gap:8px}
+.presets button.on,.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.go{display:grid;grid-template-columns:2fr 1fr;gap:10px}
+.go .primary{background:var(--go);border-color:var(--go);color:#fff;font-size:20px;min-height:56px;box-shadow:0 4px 0 #1b5aa8}
+.go .primary:active{box-shadow:0 1px 0 #1b5aa8}
+.go .secondary{min-height:56px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
+.drop{display:block;border:2px dashed var(--edge);border-radius:14px;padding:12px;text-align:center;color:var(--soft);font-size:15px;font-weight:700;cursor:pointer;margin-top:12px}
+.drop.over{border-color:var(--go);color:var(--ink)}
+.file{font-size:15px;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--soft);margin:0}
+.sync{margin-top:14px}
+.sync
+input[type=file]{display:none}
+.exit{display:none}
+body.focus{overflow:hidden}
+body.focus h1,body.focus .panel,body.focus .fsbtn{display:none}
+body.focus .main{display:block}
+body.focus .case{position:fixed;inset:0;z-index:10;max-width:none;margin:0;background:var(--bg);align-content:center;gap:clamp(6px,2vh,16px);padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+body.focus .dial{width:min(94vw,calc(100svh - 170px));max-width:none}
+body.focus .exit{display:block;position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);width:48px;height:48px;padding:0;border-radius:50%;font-size:20px;z-index:11}
+@media(orientation:landscape){body.focus .case{grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:5vw}body.focus .dial{width:min(calc(100svh - 40px),60vw)}}
+@media(max-width:760px){.main{grid-template-columns:minmax(0,1fr)}.case{max-width:460px}}
+@media(prefers-reduced-motion:reduce){.case.done .knob{animation:none}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <h1>Rainbow timer</h1>
+  <div class="main">
+    <div class="case" id="case">
+      <div class="dial" id="dial" role="button" tabindex="0" aria-label="Tap to start or pause"><svg id="svg" viewBox="1 1 398 398" aria-hidden="true"></svg></div>
+      <div class="window" role="timer">
+        <div class="time" id="time">2:00</div>
+        <div class="state" id="state">Tap the dial to start</div>
+      </div>
+      <button class="fsbtn" id="fs">⛶ Full screen</button>
+      <button class="exit" id="exit" aria-label="Show settings">⚙</button>
+    </div>
+
+    <div class="panel">
+      <div>
+        <p class="lab">Minutes</p>
+        <div class="set">
+          <button class="step" id="minus" aria-label="One minute less">−</button>
+          <input id="mins" type="number" inputmode="decimal" min="0.5" max="180" step="any" value="2" aria-label="Minutes">
+          <button class="step" id="plus" aria-label="One minute more">+</button>
+          <span>min</span>
+        </div>
+      </div>
+      <div class="presets" id="presets"></div>
+      <div class="go">
+        <button class="primary" id="start">Start</button>
+        <button class="secondary" id="reset">Reset</button>
+      </div>
+      <div>
+        <p class="lab">Play the song</p>
+        <div class="seg" id="mode">
+          <button data-v="during" class="on">While the timer runs</button>
+          <button data-v="end">When time is up</button>
+        </div>
+        <div class="row">
+          <div class="file" id="fname">Song: <b>Brushing Your Teeth</b></div>
+          <button id="test">Play song</button>
+        </div>
+        <div class="sync" id="sync">
+          <p class="lab" style="margin-bottom:4px">Countdown starts when the singing starts</p>
+          <div class="set">
+            <input class="small" id="offset" type="number" min="0" step="0.1" inputmode="decimal" aria-label="Seconds into the song">
+            <span>sec into the song</span>
+            <button id="mark" disabled>Mark it now</button>
+          </div>
+          <p class="note" style="margin-top:6px">To fine-tune: tap Play song, then tap Mark it now right when he starts singing.</p>
+        </div>
+        <label class="drop" id="drop" for="file">Use a different song: drop a file here or tap to choose</label>
+        <input id="file" type="file" accept="audio/*">
+      </div>
+      <p class="note">The full rainbow is the time you set. Tap the dial, or press Space, to start or pause. R resets, F toggles full screen.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const svg=$('svg'),caseEl=$('case'),timeEl=$('time'),stateEl=$('state'),minsEl=$('mins'),startBtn=$('start'),offEl=$('offset');
+const CX=200,CY=200,R_OUT=146,R_IN=60;
+const BANDS=['#e8312f','#f7802a','#f9c934','#3aa65b','#35b8f0','#2a7de1','#f472a0'];
+const LABEL_COLS=['#e0453a','#f08a2e','#e2a612','#3f9a52','#2ea3d8','#2f5fc9','#3d3fa0'];
+const PRESETS=[1,2,3,5,10,15,30];
+const DEFAULT_SONG='Brushing Your Teeth',DEFAULT_OFFSET=16.1;
+let total=120000,left=120000,endAt=0,running=false,raf=0,clipURL='',mode='during',songName=DEFAULT_SONG,songDriving=false,started=false;
+let clip=new Audio('song2.mp3');clip.preload='auto';
+
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const m0=store.get('timerMode');if(m0==='end'||m0==='during')mode=m0;
+function loadOffset(){const v=parseFloat(store.get('offset3:'+songName));offEl.value=isFinite(v)?v:(songName===DEFAULT_SONG?DEFAULT_OFFSET:0)}
+const offset=()=>Math.max(0,parseFloat(offEl.value)||0);
+loadOffset();
+
+$('presets').innerHTML=PRESETS.map(m=>`<button data-m="${m}">${m} min</button>`).join('');
+
+const pt=(r,a)=>[CX+r*Math.sin(a),CY-r*Math.cos(a)];
+function sector(r1,r2,a0,a1){
+  if(a1-a0<=0.0001)return '';
+  if(a1-a0>=2*Math.PI-0.0001)a1=a0+2*Math.PI-0.0001;
+  const big=a1-a0>Math.PI?1:0,[x1,y1]=pt(r1,a0),[x2,y2]=pt(r1,a1),[x3,y3]=pt(r2,a1),[x4,y4]=pt(r2,a0);
+  return `M${x1} ${y1}A${r1} ${r1} 0 ${big} 1 ${x2} ${y2}L${x3} ${y3}A${r2} ${r2} 0 ${big} 0 ${x4} ${y4}Z`;
+}
+function buildDial(){
+  const secs=Math.round(total/1000);
+  let step=[30,60,120,300,600,900,1200,1800].find(s=>secs%s===0&&secs/s<=10);
+  let n=step?secs/step:4;if(!step)step=secs/4;
+  const lab=s=>{s=Math.round(s);return step<60||secs<600?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):String(s/60)};
+  const texts=[...Array(n)].map((_,k)=>lab(k*step)),fs=texts.some(t=>t.length>3)?21:texts.some(t=>t.length>2)?24:28;
+  const RL=170,lw=texts.map(t=>t.length*fs*0.29+5),lh=fs*0.5+5,la=[...Array(n)].map((_,k)=>k/n*2*Math.PI);
+  let ticks='',labels='';
+  for(let i=0;i<60;i++){
+    const a=i/60*2*Math.PI;
+    const near=la.some((b,k)=>{let d=Math.abs(a-b);d=Math.min(d,2*Math.PI-d);return d*RL<Math.abs(Math.cos(b))*lw[k]+Math.abs(Math.sin(b))*lh});
+    if(near)continue;
+    const big=i%5===0,[x1,y1]=pt(big?178:176,a),[x2,y2]=pt(big?162:165,a);
+    ticks+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2b2b33" stroke-width="${big?3.4:2.4}" stroke-linecap="round"/>`;
+  }
+  for(let k=0;k<n;k++){
+    const [x,y]=pt(RL,la[k]);
+    labels+=`<text x="${x}" y="${y}" fill="${LABEL_COLS[k%LABEL_COLS.length]}" font-size="${fs}" font-weight="900" text-anchor="middle" dominant-baseline="central" font-family="Nunito,Verdana,serif">${texts[k]}</text>`;
+  }
+  let knurl='';
+  for(let i=0;i<56;i++){const a=i/56*2*Math.PI,[x1,y1]=pt(46.5,a),[x2,y2]=pt(40.5,a),lit=Math.cos(a+Math.PI/4);
+    knurl+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(40,45,70,${(.16+.14*(1-lit)/2).toFixed(2)})" stroke-width="2"/>`}
+  svg.innerHTML=`
+  <defs>
+    <linearGradient id="kside" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d5d8e0"/><stop offset=".55" stop-color="#b8bcc9"/><stop offset="1" stop-color="#8b90a3"/></linearGradient>
+    <linearGradient id="kbevel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9aebd"/><stop offset="1" stop-color="#d8dbe2"/></linearGradient>
+    <radialGradient id="ktop" cx="42%" cy="38%" r="70%"><stop offset="0" stop-color="#dbdee4"/><stop offset=".7" stop-color="#cdd1d9"/><stop offset="1" stop-color="#bbc0cb"/></radialGradient>
+    <filter id="kblur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4"/></filter>
+    <linearGradient id="under" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="216" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".38"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+  </defs>
+  <circle cx="200" cy="200" r="198" fill="#c6cad5"/>
+  <circle cx="200" cy="200" r="193" fill="#e3e5eb"/>
+  ${ticks}${labels}
+  <g id="cover"></g>
+  <circle cx="200" cy="200" r="${R_IN+1}" fill="#2e3192"/>
+  <circle cx="200" cy="200" r="${R_IN-1}" fill="none" stroke="#4146b5" stroke-width="3"/>
+  <circle cx="204" cy="209" r="47" fill="#000" opacity=".35" filter="url(#kblur)"/>
+  <g class="knob">
+    <circle cx="200" cy="200" r="47" fill="url(#kside)"/>
+    ${knurl}
+    <circle cx="200" cy="200" r="47" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1"/>
+    <circle cx="200" cy="200" r="39" fill="url(#kbevel)"/>
+    <circle cx="200" cy="200" r="35" fill="url(#ktop)"/>
+    <ellipse cx="189" cy="186" rx="17" ry="9" fill="#fff" opacity=".35" transform="rotate(-35 189 186)"/>
+    <circle cx="200" cy="174" r="3.2" fill="#9aa0b4"/>
+  </g>`;
+}
+function drawCover(){
+  const g=$('cover');if(!g)return;
+  const f=Math.min(1,Math.max(0,left/total)),a=f*2*Math.PI;
+  const bw=(R_OUT-R_IN)/BANDS.length;
+  let out='';
+  if(a>0.001){
+    BANDS.forEach((c,i)=>{out+=`<path d="${sector(R_OUT-bw*i,R_OUT-bw*(i+1)-.4,0,a)}" fill="${c}"/>`});
+    const [x1,y1]=pt(R_OUT,a),[x2,y2]=pt(R_IN,a);
+    out+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="rgba(0,0,0,.15)" stroke-width="1.5"/>`;
+    out+=`<path d="${sector(R_OUT+.5,R_IN,0,Math.min(a,.14))}" fill="url(#under)"/>`;
+  }
+  out+=`<line x1="200" y1="${200-R_OUT-4}" x2="200" y2="${200-R_IN}" stroke="#c4c9d6" stroke-width="2.5"/>`;
+  g.innerHTML=out;
+}
+function fmt(ms){
+  const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0');
+}
+function draw(){
+  drawCover();
+  timeEl.textContent=fmt(left);
+  document.title=running?fmt(left)+' · Timer':'Brushing Timer';
+}
+function markPresets(){
+  const v=parseFloat(minsEl.value);
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.m===v));
+}
+function markMode(){
+  document.querySelectorAll('#mode button').forEach(b=>b.classList.toggle('on',b.dataset.v===mode));
+  $('sync').hidden=mode!=='during';
+}
+function stopSong(){clip.pause();try{clip.currentTime=0}catch(e){}updateMark()}
+function setMinutes(m){
+  m=Math.min(180,Math.max(0.5,Math.round(m*100)/100||2));
+  minsEl.value=m;
+  stop();stopSong();started=false;
+  total=left=m*60000;
+  caseEl.classList.remove('done','intro');
+  stateEl.textContent='Tap the dial to start';startBtn.textContent='Start';
+  buildDial();markPresets();draw();
+}
+function tick(){
+  if(songDriving){
+    if(clip.ended||(clip.duration&&clip.currentTime>=clip.duration-0.05)){
+      songDriving=false;endAt=Date.now()+left;
+    }else{
+      const el=(clip.currentTime-offset())*1000;
+      if(el<0){
+        left=total;caseEl.classList.add('intro');stateEl.textContent='Get ready…';
+      }else{
+        left=Math.max(0,total-el);
+        if(caseEl.classList.contains('intro')){caseEl.classList.remove('intro');stateEl.textContent='Brushing!'}
+      }
+    }
+  }
+  if(!songDriving)left=Math.max(0,endAt-Date.now());
+  draw();
+  if(left<=0){finish();return}
+  raf=requestAnimationFrame(tick);
+}
+let ctx=null;
+function audioCtx(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume()}catch(e){}}
+function start(){
+  if(left<=0)setMinutes(parseFloat(minsEl.value));
+  audioCtx();
+  running=true;
+  caseEl.classList.remove('done');
+  startBtn.textContent='Pause';
+  if(mode==='during'){
+    if(!started){try{clip.currentTime=0}catch(e){}songDriving=true}
+    if(songDriving){
+      clip.muted=false;
+      clip.play().catch(()=>{songDriving=false;endAt=Date.now()+left});
+      stateEl.textContent=clip.currentTime<offset()?'Get ready…':'Brushing!';
+    }else{endAt=Date.now()+left;stateEl.textContent='Running'}
+  }else{
+    songDriving=false;endAt=Date.now()+left;stateEl.textContent='Running';
+    if(clip.paused){clip.muted=true;clip.play().then(()=>{clip.pause();clip.currentTime=0;clip.muted=false}).catch(()=>{clip.muted=false})}
+  }
+  started=true;
+  updateMark();
+  tick();
+}
+function stop(){running=false;cancelAnimationFrame(raf)}
+function pause(){
+  stop();
+  if(!songDriving)left=Math.max(0,endAt-Date.now());
+  if(mode==='during')clip.pause();
+  caseEl.classList.remove('intro');
+  stateEl.textContent='Paused · tap to keep going';startBtn.textContent='Resume';draw();updateMark();
+}
+function finish(){
+  stop();left=0;songDriving=false;started=false;draw();
+  caseEl.classList.remove('intro');caseEl.classList.add('done');
+  stateEl.textContent="Time's up!";startBtn.textContent='Start again';
+  document.title="Time's up!";
+  if(mode==='during'){clip.pause();chime()}else{try{clip.currentTime=0}catch(e){}clip.muted=false;clip.play().catch(chime)}
+  updateMark();
+}
+function chime(){
+  try{
+    audioCtx();
+    const t=ctx.currentTime;
+    [0,.35,.7].forEach((d,i)=>{
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.value=[880,1108.7,1318.5][i];
+      g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.35,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+1.2);
+      o.connect(g).connect(ctx.destination);o.start(t+d);o.stop(t+d+1.3);
+    });
+  }catch(e){}
+}
+function updateMark(){
+  const playing=!clip.paused;
+  $('mark').disabled=!playing;
+  $('test').textContent=playing&&!running?'Stop song':'Play song';
+  $('test').disabled=running;
+}
+function loadFile(f){
+  if(!f||!f.type.startsWith('audio'))return;
+  setMinutes(parseFloat(minsEl.value));
+  if(clipURL)URL.revokeObjectURL(clipURL);
+  clipURL=URL.createObjectURL(f);
+  clip=new Audio(clipURL);clip.preload='auto';bindClip();
+  songName=f.name;loadOffset();
+  const n=$('fname');n.textContent='Song: ';const b=document.createElement('b');b.textContent=f.name;n.appendChild(b);
+}
+function bindClip(){['play','pause','ended'].forEach(ev=>clip.addEventListener(ev,updateMark))}
+bindClip();
+
+const toggle=()=>running?pause():start();
+startBtn.onclick=toggle;
+$('dial').onclick=()=>{if(document.body.classList.contains('focus')&&!(document.fullscreenElement||document.webkitFullscreenElement)){const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq){try{const r=rq.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}}toggle()};
+$('dial').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();toggle()}};
+$('reset').onclick=()=>setMinutes(parseFloat(minsEl.value));
+$('minus').onclick=()=>setMinutes(Math.max(0.5,(parseFloat(minsEl.value)||2)-1));
+$('plus').onclick=()=>setMinutes((parseFloat(minsEl.value)||0)+1);
+minsEl.onchange=()=>setMinutes(parseFloat(minsEl.value));
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b)setMinutes(+b.dataset.m)};
+$('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.v;store.set('timerMode',mode);markMode();setMinutes(parseFloat(minsEl.value))};
+$('test').onclick=()=>{if(running)return;if(!clip.paused){stopSong();return}audioCtx();try{clip.currentTime=0}catch(e){}clip.muted=false;clip.play().catch(()=>{})};
+$('mark').onclick=()=>{offEl.value=Math.max(0,clip.currentTime-0.15).toFixed(1);store.set('offset3:'+songName,offEl.value)};
+offEl.onchange=()=>{offEl.value=offset();store.set('offset3:'+songName,offEl.value)};
+function enterFocus(){
+  document.body.classList.add('focus');
+  const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(rq){try{const r=rq.call(el);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+}
+function exitFocus(){
+  document.body.classList.remove('focus');
+  const fe=document.fullscreenElement||document.webkitFullscreenElement,ex=document.exitFullscreen||document.webkitExitFullscreen;
+  if(fe&&ex){try{const r=ex.call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+}
+$('fs').onclick=enterFocus;
+$('exit').onclick=exitFocus;
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement))document.body.classList.remove('focus')}));
+$('file').onchange=e=>loadFile(e.target.files[0]);
+const drop=$('drop');
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');loadFile(e.dataTransfer.files[0])};
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();toggle()}
+  if(e.key==='r'||e.key==='R')$('reset').click();
+  if(e.key==='Escape')exitFocus();
+  if(e.key==='f'||e.key==='F')document.body.classList.contains('focus')?exitFocus():enterFocus();
+});
+
+markMode();
+setMinutes(2);
+document.body.classList.add('focus');
+}
+</script>
+
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
