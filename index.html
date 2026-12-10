@@ -72,7 +72,8 @@ button:active{transform:translateY(2px)}
 .sync{margin-top:14px}
 .sync
 input[type=file]{display:none}
-.exit{display:none}
+.exit,.freset{display:none}
+body.focus .freset{display:block;position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 12px);width:48px;height:48px;padding:0;border-radius:50%;font-size:24px;z-index:11}
 body.focus{overflow:hidden}
 body.focus h1,body.focus .panel,body.focus .fsbtn{display:none}
 body.focus .main{display:block}
@@ -100,6 +101,7 @@ window.onerror=function(m,src,l,c){try{var d=document.getElementById('jserr');if
       </div>
       <button class="fsbtn" id="fs">⛶ Full screen</button>
       <button class="exit" id="exit" aria-label="Show settings">⚙</button>
+      <button class="freset" id="freset" aria-label="Reset timer">↺</button>
     </div>
 
     <div class="panel">
@@ -372,6 +374,7 @@ function exitFocus(){
 }
 $('fs').onclick=enterFocus;
 $('exit').onclick=exitFocus;
+$('freset').onclick=()=>$('reset').click();
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(!(document.fullscreenElement||document.webkitFullscreenElement))document.body.classList.remove('focus')}));
 $('file').onchange=e=>loadFile(e.target.files[0]);
 const drop=$('drop');
