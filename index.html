@@ -21,7 +21,10 @@ html{-webkit-text-size-adjust:100%}
    COLOUR white ground, rainbow bands, navy ring, blue action
    TYPE Nunito throughout
    LAYOUT laptop: dial left, controls right; phone: title, dial, controls stacked */
+:root{--bg:#ffffff;--ink:#1d1f2b;--soft:#62677a;--panel:#f6f7fb;--edge:#dfe2ec;--navy:#2e3192;--go:#2a7de1}
+@supports (color:light-dark(#000,#fff)){
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#15161c);--ink:light-dark(#1d1f2b,#eef0f8);--soft:light-dark(#62677a,#a6abbf);--panel:light-dark(#f6f7fb,#1f212b);--edge:light-dark(#dfe2ec,#343747);--navy:#2e3192;--go:#2a7de1}
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,Verdana,serif;overflow-x:clip;margin:0}
@@ -30,7 +33,7 @@ h1{font:900 clamp(30px,4vw,44px)/1.05 Nunito,Verdana,serif;letter-spacing:-.02em
 .main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:start}
 .case{max-width:560px;width:100%;margin:0 auto;display:grid;gap:4px;justify-items:center}
 .dial{width:100%;aspect-ratio:1;position:relative;filter:drop-shadow(0 10px 24px rgba(30,40,90,.14));cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:50%}
-.dial:focus-visible{outline:4px solid color-mix(in srgb,var(--go) 50%,transparent);outline-offset:4px}
+.dial:focus-visible{outline:4px solid rgba(42,125,225,.5);outline-offset:4px}
 .dial svg{position:absolute;inset:0;width:100%;height:100%}
 .dial:active svg{transform:scale(.99)}
 .window{text-align:center}
@@ -50,7 +53,7 @@ h1{font:900 clamp(30px,4vw,44px)/1.05 Nunito,Verdana,serif;letter-spacing:-.02em
 button{font:800 16px Nunito,Verdana,serif;border-radius:14px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);min-height:44px;padding:0 16px;cursor:pointer}
 button:hover{border-color:var(--go)}
 button:disabled{opacity:.45;cursor:default}
-button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--go) 50%,transparent);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid rgba(42,125,225,.5);outline-offset:2px}
 button:active{transform:translateY(2px)}
 .step{width:46px;padding:0;font-size:24px}
 .presets,.seg{display:flex;flex-wrap:wrap;gap:8px}
@@ -81,6 +84,9 @@ body.focus .exit{display:block;position:fixed;top:calc(env(safe-area-inset-top,0
 
 </head>
 <body>
+<script>
+window.onerror=function(m,src,l,c){try{var d=document.getElementById('jserr');if(!d){d=document.createElement('pre');d.id='jserr';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#fff0f0;color:#a00;border:2px solid #a00;border-radius:8px;padding:8px;font:13px monospace;white-space:pre-wrap';document.body.appendChild(d)}d.textContent+='Error: '+m+' (line '+l+':'+c+')\n'+navigator.userAgent+'\n'}catch(e){}};
+</script>
 <div class="wrap">
   <h1>Rainbow timer</h1>
   <div class="main">
