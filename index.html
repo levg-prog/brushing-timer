@@ -157,6 +157,8 @@ const PRESETS=[1,2,3,5,10,15,30];
 const DEFAULT_SONG='Brushing Your Teeth',DEFAULT_OFFSET=16.1;
 let total=120000,left=120000,endAt=0,running=false,raf=0,clipURL='',mode='during',songName=DEFAULT_SONG,songDriving=false,started=false;
 let clip=new Audio('song2.mp3');clip.preload='auto';
+const bell=new Audio('chime.wav');bell.preload='auto';let bellReady=false;
+function primeBell(){if(bellReady)return;try{bell.muted=true;const r=bell.play();if(r&&r.then)r.then(()=>{bell.pause();bell.currentTime=0;bell.muted=false;bellReady=true}).catch(()=>{bell.muted=false})}catch(e){bell.muted=false}}
 
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const m0=store.get('timerMode');if(m0==='end'||m0==='during')mode=m0;
@@ -285,6 +287,8 @@ function audioCtx(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioCon
 function start(){
   if(left<=0)setMinutes(parseFloat(minsEl.value));
   audioCtx();
+  primeBell();
+  awake(true);
   running=true;
   caseEl.classList.remove('done');
   startBtn.textContent='Pause';
@@ -303,7 +307,20 @@ function start(){
   updateMark();
   tick();
 }
-function stop(){running=false;cancelAnimationFrame(raf)}
+function stop(){running=false;cancelAnimationFrame(raf);awake(false)}
+let wl=null;
+const vid=document.createElement('video');vid.setAttribute('playsinline','');vid.setAttribute('muted','');vid.muted=true;vid.loop=true;vid.preload='auto';vid.src='keepawake.mp4';
+vid.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none';document.body.appendChild(vid);
+function awake(on){
+  if(on){
+    try{if('wakeLock' in navigator&&!wl){navigator.wakeLock.request('screen').then(l=>{wl=l;l.addEventListener('release',()=>{wl=null})}).catch(()=>{})}}catch(e){}
+    try{const r=vid.play();if(r&&r.catch)r.catch(()=>{})}catch(e){}
+  }else{
+    try{if(wl)wl.release()}catch(e){}wl=null;
+    try{vid.pause()}catch(e){}
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&running)awake(true)});
 function pause(){
   stop();
   if(!songDriving)left=Math.max(0,endAt-Date.now());
@@ -320,6 +337,9 @@ function finish(){
   updateMark();
 }
 function chime(){
+  try{bell.muted=false;bell.currentTime=0;const r=bell.play();if(r&&r.catch)r.catch(toneChime);return}catch(e){toneChime()}
+}
+function toneChime(){
   try{
     audioCtx();
     const t=ctx.currentTime;
